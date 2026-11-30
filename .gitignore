@@ -2,3 +2,6 @@
 # in the Brewfile, and ~/.config/homebrew is a stow symlink into this repo.
 trust.json
 trust.json.lock
+
+# yazi plugins: `ya pkg install` restores them from yazi's package.toml.
+yazi/.config/yazi/plugins/

@@ -3,3 +3,8 @@ git:
     - command: delta --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"
 gui:
   nerdFontsVersion: '3'
+os:
+  # Open files in this zellij tab's helix pane (falls back to plain hx).
+  edit: 'open-in-hx {{filename}}'
+  editAtLine: 'open-in-hx {{filename}}:{{line}}'
+  editInTerminal: false

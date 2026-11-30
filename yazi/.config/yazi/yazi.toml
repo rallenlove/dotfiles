@@ -2,7 +2,7 @@
 # here, so they pick this up without touching [open].
 [opener]
 edit = [
-  { run = 'yazi-open-in-hx %s', desc = "helix (running pane)", for = "unix" },
+  { run = 'open-in-hx %s', desc = "helix (running pane)", for = "unix" },
   { run = 'hx %s', desc = "helix (new instance)", block = true, for = "unix" },
 ]
 
@@ -10,3 +10,14 @@ edit = [
 show_hidden = true
 show_symlink = true
 linemode = "size"
+
+# git.yazi (see init.lua): fetch status for files ("*") and folders ("*/").
+[[plugin.prepend_fetchers]]
+url   = "*"
+run   = "git"
+group = "git"
+
+[[plugin.prepend_fetchers]]
+url   = "*/"
+run   = "git"
+group = "git"

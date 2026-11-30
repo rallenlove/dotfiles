@@ -1,5 +1,5 @@
 // https://github.com/zellij-org/zellij/blob/main/zellij-utils/assets/config/default.kdl
-theme "solarized-dark"
+theme "catppuccin-mocha"
 on_force_close "quit"
 default_layout "primary"
 
@@ -15,8 +15,8 @@ pane_frame_style "full"
 // unlock-first preset (`zellij setup --dump-keybinds unlock-first`): sessions
 // start locked, so every Ctrl+<letter> but Ctrl+g reaches helix / yazi / claude.
 // Ctrl+g (Cmd+i in ghostty) unlocks; then single letters enter modes
-// (p pane, t tab, r resize, s scroll, o session, m move), e.g. o n jumps to
-// the next pane needing attention.
+// (p pane, t tab, r resize, s scroll, o session, m move). Added below: n next
+// pane needing attention, w session manager, i session card.
 //
 // Live while locked: Alt+h/j/k/l and Alt+arrows (focus), Alt+n (new pane),
 // Alt+f (floating), Alt+i/o (move tab), Alt+=/-/[/]/p. These shadow helix's
@@ -25,7 +25,20 @@ pane_frame_style "full"
 // ghostty owns super (Cmd), Shift+arrows (adjust_selection) and Ctrl+Shift+Tab
 // (previous_tab); none of those reach zellij.
 //
-keybinds preset="unlock-first"
+keybinds preset="unlock-first" {
+    // Session-mode shortcuts lifted to normal: Cmd+i n / w / i.
+    normal {
+        bind "n" { GoToNextAttention; SwitchToMode "Locked"; }
+        bind "w" {
+            LaunchOrFocusPlugin "session-manager" {
+                floating true
+                move_to_focused_tab true
+            };
+            SwitchToMode "Locked"
+        }
+        bind "i" { ToggleSessionCard; SwitchToMode "Locked"; }
+    }
+}
 
 // Desktop app (`zellij terminal`, the tray icon).
 terminal {

@@ -12,6 +12,9 @@ layout {
     tab {
         pane split_direction="vertical" {
             pane split_direction="horizontal" {
+                pane name="git" size="50%" {
+                    command "lazygit"
+                }
                 pane name="files" size="50%" {
                     // zellij hands command panes the server's stale $PWD, and
                     // yazi trusts $PWD over the real cwd; drop it so a tab
@@ -20,16 +23,13 @@ layout {
                     command "sh"
                     args "-c" "unset PWD; exec yazi --client-id \"$(yazi-client-id \"$ZELLIJ_PANE_ID\")\""
                 }
-                pane name="git" size="50%" {
-                    command "lazygit"
-                }
             }
             pane stacked=true {
                 pane name="editor" {
-                    focus true
                     command "hx"
                 }
-                pane {
+                pane name="claude" {
+                    focus true
                     command "claude"
                 }
             }

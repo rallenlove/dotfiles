@@ -1,0 +1,36 @@
+#!/bin/sh
+# wt <branch> [base]
+#
+# Open a git worktree for <branch> in its own zellij tab (primary layout, tab
+# named after the branch). The worktree lives next to the main checkout at
+# ../<repo>-<branch>, with / in the branch name turned into -. An existing
+# worktree or branch is reused; otherwise the branch is created from [base]
+# (default HEAD). Outside zellij, just prints the worktree path.
+[ -n "$1" ] || { echo "usage: wt <branch> [base]" >&2; exit 1; }
+branch=$1
+base=${2:-HEAD}
+
+common=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
+main=$(dirname "$common")
+
+dir=$(git worktree list --porcelain | awk -v b="refs/heads/$branch" '
+    /^worktree / { w = substr($0, 10) }
+    $0 == "branch " b { print w; exit }')
+
+if [ -z "$dir" ]; then
+    dir="$(dirname "$main")/$(basename "$main")-$(printf %s "$branch" | tr / -)"
+    if git show-ref --verify --quiet "refs/heads/$branch" \
+        || git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+        git worktree add "$dir" "$branch" || exit 1
+    else
+        git worktree add -b "$branch" "$dir" "$base" || exit 1
+    fi
+fi
+
+if [ -n "$ZELLIJ" ]; then
+    zellij action new-tab \
+        --layout "${ZELLIJ_CONFIG_DIR:-$HOME/.config/zellij}/layouts/primary.kdl" \
+        --cwd "$dir" --name "$branch" >/dev/null
+else
+    echo "$dir"
+fi

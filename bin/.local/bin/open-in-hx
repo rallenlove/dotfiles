@@ -1,6 +1,6 @@
 #!/bin/sh
-# yazi opener: hand the selected files to the helix running in this zellij
-# tab, rather than starting a second one inside yazi's pane.
+# yazi/lazygit opener: hand files to the helix running in this zellij
+# tab, rather than starting a second one inside the caller's pane.
 #
 # Falls back to a plain `hx` when there is no zellij session or this tab has
 # no pane named "editor" (see zellij-pane-id).
