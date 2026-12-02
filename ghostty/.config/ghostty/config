@@ -7,12 +7,18 @@ font-family = CommitMono Nerd Font
 macos-icon = custom
 maximize = true
 
+# Start zellij in the first window only (later windows get a plain shell).
+# Through an interactive login zsh so zellij's panes inherit the full PATH
+# (~/.local/bin for open-in-hx and friends).
+initial-command = /bin/zsh -lic zellij
+
 # ─── Keybinds ──────────────────────────────────────────────────────────────
 #
 # Ghostty owns super (cmd) exclusively; everything else belongs to whatever is
-# running inside — zellij takes Alt+arrows, Alt+<digit> and Ctrl+Alt+<letter>,
-# and the TUIs (helix / yazi / claude) get every bare Ctrl+<letter> and every
-# Alt+<letter>. See zellij/.config/zellij/config.kdl for the full tier map.
+# running inside. zellij (unlock-first preset) keeps only Ctrl+g, Alt+arrows,
+# Alt+h/j/k/l and Alt+=/-/[/] while locked; the TUIs (helix / yazi /
+# claude) get every other Ctrl+<letter> and Alt+<letter>. See
+# zellij/.config/zellij/config.kdl for the full map.
 
 # Stop ghostty translating these to esc:b / esc:f locally, so they reach zellij
 # as real Alt+arrow presses for pane focus. Helix keeps the equivalent motions

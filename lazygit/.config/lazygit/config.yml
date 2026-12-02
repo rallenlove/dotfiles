@@ -1,10 +1,49 @@
 git:
+  # Cycle renderers with |.
   diffRenderers:
-    - command: delta --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"
+    - command: delta --dark --syntax-theme="Catppuccin Mocha" --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"
+    # Structural (syntax-aware) diffs.
+    - type: extDiff
+      command: difft --color=always --background={{colorScheme}} --context={{diffContext}}
 gui:
   nerdFontsVersion: '3'
+  # Catppuccin Mocha, blue accent (catppuccin/lazygit).
+  theme:
+    activeBorderColor:
+      - '#89b4fa'
+      - bold
+    inactiveBorderColor:
+      - '#a6adc8'
+    searchingActiveBorderColor:
+      - '#f9e2af'
+    optionsTextColor:
+      - '#89b4fa'
+    selectedLineBgColor:
+      - '#313244'
+    inactiveViewSelectedLineBgColor:
+      - '#6c7086'
+    cherryPickedCommitFgColor:
+      - '#89b4fa'
+    cherryPickedCommitBgColor:
+      - '#45475a'
+    markedBaseCommitFgColor:
+      - '#89b4fa'
+    markedBaseCommitBgColor:
+      - '#f9e2af'
+    unstagedChangesColor:
+      - '#f38ba8'
+    defaultFgColor:
+      - '#cdd6f4'
+    authorColors:
+      '*': '#b4befe'
 os:
   # Open files in this zellij tab's helix pane (falls back to plain hx).
   edit: 'open-in-hx {{filename}}'
   editAtLine: 'open-in-hx {{filename}}:{{line}}'
   editInTerminal: false
+customCommands:
+  # Open the selected branch as a worktree in its own zellij tab (see bin/wt).
+  - key: 't'
+    context: 'localBranches'
+    command: 'wt {{.SelectedLocalBranch.Name | quote}}'
+    description: 'Open worktree in new zellij tab'

@@ -16,3 +16,7 @@ fi
 export PATH="/opt/homebrew/opt/ffmpeg-full/bin:$PATH"
 
 . "$HOME/.local/share/../bin/env"
+
+# fzf (Ctrl+R history, Ctrl+T files, Alt+C cd) and zoxide (z / zi)
+source <(fzf --zsh)
+eval "$(zoxide init zsh)"

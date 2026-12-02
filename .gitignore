@@ -5,3 +5,6 @@ trust.json.lock
 
 # yazi plugins: `ya pkg install` restores them from yazi's package.toml.
 yazi/.config/yazi/plugins/
+
+# yazi flavors: likewise restored by `ya pkg install`.
+yazi/.config/yazi/flavors/

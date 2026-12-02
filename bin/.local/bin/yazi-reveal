@@ -5,5 +5,15 @@
 # The pane (named "files", see zellij-pane-id) runs yazi with a client id
 # derived from its pane id (see yazi-client-id), so only it reveals the path.
 pane=$(zellij-pane-id files) || exit 1
-[ -n "$1" ] && ya emit-to "$(yazi-client-id "$pane")" reveal "$1" 2>/dev/null
+
+# helix hands over a path relative to its own cwd (ours, via `:sh`), but yazi
+# resolves relative paths against wherever it has navigated to, so make it
+# absolute. Skip paths that do not exist (a scratch buffer is "[scratch]"):
+# yazi would otherwise show a phantom entry for them.
+f=$1
+case $f in
+    ''|/*) ;;
+    *) f=$PWD/$f ;;
+esac
+[ -e "$f" ] && ya emit-to "$(yazi-client-id "$pane")" reveal "$f" 2>/dev/null
 zellij action focus-pane-id "$pane"

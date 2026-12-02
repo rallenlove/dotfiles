@@ -1,7 +1,24 @@
+# dbt: validate property files against dbt-labs/dbt-jsonschema. Scoped to
+# dbt's resource directories so other projects' YAML is left alone.
+[language-server.yaml-language-server.config.yaml.schemas]
+"https://raw.githubusercontent.com/dbt-labs/dbt-jsonschema/main/schemas/latest/dbt_yml_files-latest.json" = [
+  "**/models/**/*.yml",
+  "**/seeds/**/*.yml",
+  "**/snapshots/**/*.yml",
+  "**/macros/**/*.yml",
+  "**/analyses/**/*.yml",
+  "**/tests/**/*.yml",
+]
+"https://raw.githubusercontent.com/dbt-labs/dbt-jsonschema/main/schemas/latest/dbt_project-latest.json" = "dbt_project.yml"
+"https://raw.githubusercontent.com/dbt-labs/dbt-jsonschema/main/schemas/latest/packages-latest.json" = "packages.yml"
+"https://raw.githubusercontent.com/dbt-labs/dbt-jsonschema/main/schemas/latest/selectors-latest.json" = "selectors.yml"
+
 [[language]]
 name = "sql"
 auto-format = false
 
 [language.formatter]
 command = "sqlfluff"
-args = ["format", "--templater", "jinja", "--config", "/Users/rosslovelace/.sqlfluff", "--exclude-rules", "CP03", "-"]
+# helix runs this from the file's directory, and sqlfluff searches upward from
+# there, so the project's own .sqlfluff (dialect, rules) applies.
+args = ["format", "--templater", "jinja", "--exclude-rules", "CP03", "-"]

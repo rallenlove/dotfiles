@@ -12,9 +12,12 @@ tab = "all"
 [keys.normal]
 "p" = "paste_before"
 "P" = "paste_after"
+# Pick up files changed on disk (claude edits in the next pane); helix has no
+# auto-reload. Discards unsaved changes in every buffer.
+"C-r" = ":reload-all"
 
 [keys.normal."space"]
 "p" = "paste_clipboard_before"
 "P" = "paste_clipboard_after"
 # Focus this tab's yazi pane, parked on the current file.
-"v" = ":sh yazi-reveal %{buffer_name}"
+"v" = ":sh yazi-reveal '%{buffer_name}'"

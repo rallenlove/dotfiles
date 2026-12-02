@@ -21,3 +21,13 @@ group = "git"
 url   = "*/"
 run   = "git"
 group = "git"
+
+# duckdb.yazi (see init.lua): preview data files as tables via the duckdb CLI.
+[[plugin.prepend_previewers]]
+url = "*.{csv,tsv,parquet,duckdb}"
+run = "duckdb"
+
+[[plugin.prepend_preloaders]]
+url   = "*.{csv,tsv,parquet}"
+run   = "duckdb"
+multi = false
