@@ -1,0 +1,20 @@
+[user]
+	name = rallenlove
+	# email is per machine: set it in ~/.gitconfig.local
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	syntax-theme = Catppuccin Mocha
+[fetch]
+	prune = true
+[pull]
+	rebase = true
+[init]
+	defaultBranch = main
+
+# Machine-specific settings (user.email, work-only tools); last so it wins.
+[include]
+	path = ~/.gitconfig.local

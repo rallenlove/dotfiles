@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Touch ID for sudo (creates /etc/pam.d/sudo_local if needed).
-if [[ -x /usr/bin/sudo ]]; then
+# Touch ID for sudo, only on Macs with a built-in sensor (creates /etc/pam.d/sudo_local if needed).
+if [[ -x /usr/bin/sudo ]] && /usr/sbin/ioreg -r -c AppleBiometricSensor -d 1 | /usr/bin/grep -q .; then
   if [[ -f /etc/pam.d/sudo_local ]] && /usr/bin/grep -q 'pam_tid\.so' /etc/pam.d/sudo_local; then
     : # Already configured.
   else
@@ -75,7 +75,7 @@ fi
 
 # Global
 /usr/bin/defaults write NSGlobalDomain AppleShowAllExtensions -bool true
-/usr/bin/defaults write NSGlobalDomain NSAutomaticCapitalizationEnabled -bool false
+# /usr/bin/defaults write NSGlobalDomain NSAutomaticCapitalizationEnabled -bool false
 /usr/bin/defaults write NSGlobalDomain NSAutomaticInlinePredictionEnabled -bool false
 /usr/bin/defaults write NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled -bool false
 /usr/bin/defaults write NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled -bool false

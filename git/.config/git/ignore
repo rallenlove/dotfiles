@@ -1,0 +1,16 @@
+.DS_Store?
+.DS_Store
+*.pyc
+.svn
+Thumbs.db
+*.swp
+tags
+*.class
+Icon
+
+# Any new entries below this line (the above two lines are actually a single Icon\r\r entry).
+#   See: https://wolfgang.reutz.at/2015/06/16/git-ignore-mac-osx-icon-files/.
+
+**/.claude/settings.local.json
+
+**/.claude/.cc-writes/
