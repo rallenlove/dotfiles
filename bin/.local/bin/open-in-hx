@@ -19,10 +19,12 @@ for f in "$@"; do
     cmd="$cmd $q$f$q"
 done
 
+# Focus first: the editor starts collapsed in the stack under claude, and a
+# helix squeezed to one row drops the typed command.
+zellij action focus-pane-id "$pane" || exit 1
+
 # Esc first: a helix sitting in insert mode would otherwise take the command
 # as literal text. In normal mode it just collapses the selection.
 zellij action write       -p "$pane" 27  || exit 1
 zellij action write-chars -p "$pane" "$cmd"
 zellij action write       -p "$pane" 13  # Enter
-
-zellij action focus-pane-id "$pane"

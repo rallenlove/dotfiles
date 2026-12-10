@@ -2,10 +2,10 @@
 # wt <branch> [base]
 #
 # Open a git worktree for <branch> in its own zellij tab (primary layout, tab
-# named after the branch). The worktree lives next to the main checkout at
-# ../<repo>-<branch>, with / in the branch name turned into -. An existing
-# worktree or branch is reused; otherwise the branch is created from [base]
-# (default HEAD). Outside zellij, just prints the worktree path.
+# named after the branch). The worktree lives in a worktrees/ folder next to
+# the main checkout, at ../worktrees/<repo>/<branch>, with / in the branch name
+# turned into -. An existing worktree or branch is reused; otherwise the
+# branch is created from [base] (default HEAD). Outside zellij, just prints the worktree path.
 [ -n "$1" ] || { echo "usage: wt <branch> [base]" >&2; exit 1; }
 branch=$1
 base=${2:-HEAD}
@@ -18,7 +18,7 @@ dir=$(git worktree list --porcelain | awk -v b="refs/heads/$branch" '
     $0 == "branch " b { print w; exit }')
 
 if [ -z "$dir" ]; then
-    dir="$(dirname "$main")/$(basename "$main")-$(printf %s "$branch" | tr / -)"
+    dir="$(dirname "$main")/worktrees/$(basename "$main")/$(printf %s "$branch" | tr / -)"
     if git show-ref --verify --quiet "refs/heads/$branch" \
         || git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
         git worktree add "$dir" "$branch" || exit 1

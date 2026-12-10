@@ -37,4 +37,25 @@ layout {
             }
         }
     }
+
+    // Swap layout (Alt+[ / Alt+], or click the layout name in the tab bar);
+    // BASE is the tab above.
+    tab_template name="ui" {
+        pane size=1 borderless=true {
+            plugin location="zellij:tab-bar"
+        }
+        children
+        pane size=1 borderless=true {
+            plugin location="zellij:status-bar"
+        }
+    }
+
+    // Everything in one stack: one pane full screen, the rest as title bars.
+    swap_tiled_layout name="stacked" {
+        ui {
+            pane stacked=true {
+                children
+            }
+        }
+    }
 }
