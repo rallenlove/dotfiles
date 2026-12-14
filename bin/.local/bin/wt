@@ -1,36 +1,160 @@
 #!/bin/sh
-# wt <branch> [base]
+# wt [-s session] [-p prompt] [-n] <branch> [base]
 #
 # Open a git worktree for <branch> in its own zellij tab (primary layout, tab
 # named after the branch). The worktree lives in a worktrees/ folder next to
 # the main checkout, at ../worktrees/<repo>/<branch>, with / in the branch name
-# turned into -. An existing worktree or branch is reused; otherwise the
-# branch is created from [base] (default HEAD). Outside zellij, just prints the worktree path.
-[ -n "$1" ] || { echo "usage: wt <branch> [base]" >&2; exit 1; }
+# turned into -. Branch names match case-insensitively, so `wt ae-1732` reuses
+# AE-1732: an existing worktree is reused, then an existing branch (local, then
+# origin); otherwise the branch is created from [base] (default HEAD). If a tab
+# already shows the worktree, wt goes to it instead of opening another.
+#
+#   -s <session>  use that zellij session (created if not running) and switch
+#                 to it; default is the current one
+#   -p <prompt>   first prompt for the new tab's Claude (see claude-pane); not
+#                 sent when the tab already exists
+#   -n            only print the existing worktree's path; exit 1 if none
+#
+# Outside zellij and without -s, just prints the worktree path.
+usage() { echo "usage: wt [-s session] [-p prompt] [-n] <branch> [base]" >&2; exit 1; }
+
+session= prompt= lookup=
+while getopts s:p:n opt; do
+    case $opt in
+        s) session=$OPTARG ;;
+        p) prompt=$OPTARG ;;
+        n) lookup=1 ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ -n "$1" ] || usage
 branch=$1
 base=${2:-HEAD}
+layout="${ZELLIJ_CONFIG_DIR:-$HOME/.config/zellij}/layouts/primary.kdl"
 
 common=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
 main=$(dirname "$common")
 
-dir=$(git worktree list --porcelain | awk -v b="refs/heads/$branch" '
-    /^worktree / { w = substr($0, 10) }
-    $0 == "branch " b { print w; exit }')
+# "<dir><TAB><branch>" of the worktree on <branch>, ignoring case (an exact
+# spelling wins), else of a worktree whose folder is named after it (<branch>,
+# or the older <repo>-<branch>) but has since moved to another branch.
+found=$(git worktree list --porcelain | awk -v b="$branch" -v d="$(printf %s "$branch" | tr / -)" -v r="$(basename "$main")" '
+    function check(  base) {
+        if (w == "") return
+        if (n == b) exact = w "\t" n
+        else if (fold == "" && n != "" && tolower(n) == tolower(b)) fold = w "\t" n
+        base = tolower(w); sub(/.*\//, "", base)
+        if (moved == "" && (base == tolower(d) || base == tolower(r "-" d)))
+            moved = w "\t" (n != "" ? n : base)
+        w = n = ""
+    }
+    /^worktree / { check(); w = substr($0, 10) }
+    /^branch refs\/heads\// { n = substr($0, 19) }
+    END { check(); print (exact != "" ? exact : fold != "" ? fold : moved) }')
 
-if [ -z "$dir" ]; then
+if [ -n "$lookup" ]; then
+    [ -n "$found" ] || exit 1
+    printf '%s\n' "${found%%	*}"
+    exit 0
+fi
+
+if [ -n "$found" ]; then
+    dir=${found%%	*}
+    branch=${found#*	}
+else
+    # An existing branch, ignoring case: exact spelling first, local before origin.
+    real=$(git for-each-ref --format='%(refname)' refs/heads refs/remotes/origin | awk -v b="$branch" '
+        { n = $0; sub(/^refs\/(heads|remotes\/origin)\//, "", n) }
+        n == "HEAD" { next }
+        n == b { exact = n; exit }
+        fold == "" && tolower(n) == tolower(b) { fold = n }
+        END { print (exact != "" ? exact : fold) }')
+    branch=${real:-$branch}
     dir="$(dirname "$main")/worktrees/$(basename "$main")/$(printf %s "$branch" | tr / -)"
-    if git show-ref --verify --quiet "refs/heads/$branch" \
-        || git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
-        git worktree add "$dir" "$branch" || exit 1
+    if [ -n "$real" ]; then
+        git worktree add "$dir" "$branch" >&2 || exit 1
     else
-        git worktree add -b "$branch" "$dir" "$base" || exit 1
+        git worktree add -b "$branch" "$dir" "$base" >&2 || exit 1
     fi
 fi
 
-if [ -n "$ZELLIJ" ]; then
-    zellij action new-tab \
-        --layout "${ZELLIJ_CONFIG_DIR:-$HOME/.config/zellij}/layouts/primary.kdl" \
-        --cwd "$dir" --name "$branch" >/dev/null
+here=${ZELLIJ:+$ZELLIJ_SESSION_NAME}
+target=${session:-$here}
+[ -n "$target" ] || { echo "$dir"; exit 0; }
+
+running() {
+    zellij list-sessions -n 2>/dev/null | awk -v s="$1" '$1 == s && !/EXITED/ { f = 1 } END { exit !f }'
+}
+
+# "<tab id> <position>" of a tab with a pane in the worktree, preferring one
+# named after the branch.
+tab_for() {
+    zellij --session "$target" action list-panes --json -a 2>/dev/null | jq -r --arg dir "$dir" --arg b "$branch" '
+        map(select((.is_plugin | not) and ((.pane_cwd // "") as $c | $c == $dir or ($c | startswith($dir + "/")))))
+        | (map(select(.tab_name | ascii_downcase == ($b | ascii_downcase))) + .)
+        | .[0] // empty | "\(.tab_id) \(.tab_position)"'
+}
+
+# Poll (5s at most) until "$@" succeeds.
+await() {
+    i=0
+    until "$@"; do
+        i=$((i + 1)); [ $i -lt 50 ] || return 1
+        sleep 0.1
+    done
+}
+has_client() { [ "$(zellij --session "$target" action list-clients 2>/dev/null | wc -l)" -gt 1 ]; }
+
+# Opens the tab in $target. zellij drops new tabs in a session no client is
+# attached to, so callers get a client there first.
+open_tab() {
+    id=$(zellij --session "$target" action new-tab --layout "$layout" --cwd "$dir" --name "$branch") &&
+        zellij --session "$target" action go-to-tab-by-id "$id"
+}
+
+# Moves this client to $target (on tab position $1 if given), or attaches
+# when run outside zellij.
+go() {
+    if [ -n "$ZELLIJ" ]; then
+        zellij action switch-session "$target" ${1:+--tab-position "$1"}
+    else
+        exec zellij attach "$target"
+    fi
+}
+
+tab=
+running "$target" && tab=$(tab_for)
+
+if [ -n "$tab" ]; then
+    [ -n "$prompt" ] && echo "wt: $branch already has a tab; prompt not sent" >&2
+    id=${tab% *}
+    if [ "$target" = "$here" ]; then
+        zellij action go-to-tab-by-id "$id"
+    else
+        # list-tabs counts positions from 0, switch-session from 1.
+        go $((${tab#* } + 1))
+    fi
+    exit
+fi
+
+# claude-pane picks this up when the tab's Claude starts.
+[ -n "$prompt" ] && printf '%s\n' "$prompt" > "$(git -C "$dir" rev-parse --absolute-git-dir)/claude-prompt"
+
+if [ "$target" = "$here" ]; then
+    open_tab
+elif ! running "$target"; then
+    # A new session starts on the worktree's tab rather than a stray Tab #1.
+    (cd "$dir" && env -u ZELLIJ -u ZELLIJ_SESSION_NAME -u ZELLIJ_PANE_ID \
+        zellij attach --create-background "$target" options --default-layout "$layout") || exit 1
+    await zellij --session "$target" action list-tabs >/dev/null 2>&1 || { echo "wt: session $target did not start" >&2; exit 1; }
+    zellij --session "$target" action rename-tab-by-id \
+        "$(zellij --session "$target" action list-tabs --json | jq '.[0].tab_id')" "$branch"
+    go
+elif [ -n "$ZELLIJ" ]; then
+    go
+    await has_client && open_tab
 else
-    echo "$dir"
+    (await has_client && open_tab) &
+    go
 fi

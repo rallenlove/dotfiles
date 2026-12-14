@@ -1,0 +1,13 @@
+#!/bin/sh
+# What the layouts' "claude" pane runs: Claude Code, given the first prompt
+# that wt -p left for this worktree (<git dir>/claude-prompt, used once).
+# Falls back to a plain shell on machines without Claude Code.
+command -v claude >/dev/null || exec "${SHELL:-zsh}"
+
+gitdir=$(git rev-parse --absolute-git-dir 2>/dev/null)
+if [ -n "$gitdir" ] && [ -f "$gitdir/claude-prompt" ]; then
+    prompt=$(cat "$gitdir/claude-prompt")
+    rm -f "$gitdir/claude-prompt"
+    exec claude "$prompt"
+fi
+exec claude

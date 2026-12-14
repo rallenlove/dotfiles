@@ -30,9 +30,8 @@ layout {
                 }
                 pane name="claude" {
                     focus true
-                    // Plain shell on machines without Claude Code.
-                    command "sh"
-                    args "-c" "command -v claude >/dev/null && exec claude || exec \"${SHELL:-zsh}\""
+                    // Takes wt's first prompt; a plain shell without Claude Code.
+                    command "claude-pane"
                 }
             }
         }
