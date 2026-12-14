@@ -55,6 +55,13 @@ done)
 candidates=${have:-$repos}
 
 if [ "$(printf '%s\n' "$candidates" | wc -l)" -gt 1 ]; then
+    # The picker needs a terminal; without one (scripts, agents) fzf would
+    # wait forever. Name the repo instead: its folder, path or owner/name.
+    if [ ! -t 0 ]; then
+        echo "hub-start: $name matches several repos; pass one of these folder names:" >&2
+        printf '%s\n' "$candidates" | awk -F'\t' '{ n = $1; sub(/.*\//, "", n); print "  " n "  (session " $2 ")" }' >&2
+        exit 2
+    fi
     pick=$(printf '%s\n' "$candidates" | awk -F'\t' '{ printf "%-8s %s\n", $2, $1 }' |
         fzf --prompt "$name in> " --height 40% --reverse) || exit 1
     session=${pick%% *}
