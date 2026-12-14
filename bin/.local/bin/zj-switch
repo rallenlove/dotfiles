@@ -1,0 +1,7 @@
+#!/bin/sh
+# zj-switch: pick a running zellij session with fzf and switch to it (Cmd+i w).
+# Skips exited sessions and the current one.
+pick=$(zellij list-sessions -n 2>/dev/null |
+    awk -v cur="$ZELLIJ_SESSION_NAME" '!/EXITED/ && $1 != cur { print $1 }' |
+    fzf --reverse --prompt 'session> ') || exit 0
+exec zellij action switch-session "$pick"

@@ -20,8 +20,8 @@ pane_frame_style "full"
 // start locked, so every Ctrl+<letter> but Ctrl+g reaches helix / yazi / claude.
 // Ctrl+g (Cmd+i in ghostty) unlocks; then single letters enter modes
 // (p pane, t tab, r resize, s scroll, o session, m move). Added below: f
-// floating panes, n next pane needing attention, w session manager, i session
-// card, h hub.
+// floating panes, n next pane needing attention, w session switcher
+// (zj-switch), i session card, h hub.
 //
 // Live while locked: Alt+h/j/k/l and Alt+arrows (focus), Alt+=/-/[/]. The
 // preset's Alt+n (new pane), Alt+i/o (move tab), Alt+p (pane group) and Alt+f
@@ -38,8 +38,8 @@ keybinds preset="unlock-first" {
         unbind "Alt i" "Alt o" "Alt n" "Alt p" "Alt f"
     }
     // Cmd+i f toggles the floating panes (the scratch shell); Cmd+i h goes to
-    // the hub; the rest are session-mode shortcuts lifted to normal: Cmd+i n /
-    // w / i.
+    // the hub; Cmd+i w picks a session with fzf (zj-switch); the rest are
+    // session-mode shortcuts lifted to normal: Cmd+i n / i.
     normal {
         bind "h" {
             SwitchToMode "Locked"
@@ -51,10 +51,10 @@ keybinds preset="unlock-first" {
         bind "f" { ToggleFloatingPanes; SwitchToMode "Locked"; }
         bind "n" { GoToNextAttention; SwitchToMode "Locked"; }
         bind "w" {
-            LaunchOrFocusPlugin "session-manager" {
+            Run "zj-switch" {
                 floating true
-                move_to_focused_tab true
-            };
+                close_on_exit true
+            }
             SwitchToMode "Locked"
         }
         bind "i" { ToggleSessionCard; SwitchToMode "Locked"; }
