@@ -1,0 +1,31 @@
+// The hub session: bird's-eye view and launch point. Tickets on the left
+// beside the driver Claude; PRs run full width along the bottom. Cmd+i h
+// reaches it from any session and creates it when missing (config.kdl).
+// Settings: ~/.config/hub/config.
+layout {
+    default_tab_template {
+        pane size=1 borderless=true {
+            plugin location="zellij:tab-bar"
+        }
+        children
+        pane size=1 borderless=true {
+            plugin location="zellij:status-bar"
+        }
+    }
+    tab name="hub" {
+        pane split_direction="vertical" {
+            pane name="tickets" size="45%" {
+                command "hub-tickets"
+            }
+            pane name="claude" focus=true {
+                // Runs in $HUB_DIR, which holds the driver's CLAUDE.md.
+                command "sh"
+                args "-c" ". \"${XDG_CONFIG_HOME:-$HOME/.config}/hub/config\" && cd \"$HUB_DIR\"; exec claude-pane"
+            }
+        }
+        pane name="prs" size="25%" {
+            command "gh"
+            args "dash"
+        }
+    }
+}

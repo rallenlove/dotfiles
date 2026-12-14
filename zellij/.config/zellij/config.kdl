@@ -21,7 +21,7 @@ pane_frame_style "full"
 // Ctrl+g (Cmd+i in ghostty) unlocks; then single letters enter modes
 // (p pane, t tab, r resize, s scroll, o session, m move). Added below: f
 // floating panes, n next pane needing attention, w session manager, i session
-// card.
+// card, h hub.
 //
 // Live while locked: Alt+h/j/k/l and Alt+arrows (focus), Alt+=/-/[/]. The
 // preset's Alt+n (new pane), Alt+i/o (move tab), Alt+p (pane group) and Alt+f
@@ -37,9 +37,17 @@ keybinds preset="unlock-first" {
     locked {
         unbind "Alt i" "Alt o" "Alt n" "Alt p" "Alt f"
     }
-    // Cmd+i f toggles the floating panes (the scratch shell); the rest are
-    // session-mode shortcuts lifted to normal: Cmd+i n / w / i.
+    // Cmd+i f toggles the floating panes (the scratch shell); Cmd+i h goes to
+    // the hub; the rest are session-mode shortcuts lifted to normal: Cmd+i n /
+    // w / i.
     normal {
+        bind "h" {
+            SwitchToMode "Locked"
+            SwitchSession {
+                name "hub"
+                layout "hub"
+            }
+        }
         bind "f" { ToggleFloatingPanes; SwitchToMode "Locked"; }
         bind "n" { GoToNextAttention; SwitchToMode "Locked"; }
         bind "w" {

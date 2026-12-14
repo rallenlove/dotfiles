@@ -38,3 +38,11 @@ machine they come from the private `khan` package in `~/dotfiles-private`.
 Also clone `dotfiles-private` to `~/dotfiles-private` and run `stow khan`
 (plus `stow claude` for Claude Code's config). Its Brewfile replaces this one,
 so skip `homebrew` in step 4.
+
+Ghostty then opens the `hub` session (`zellij/.config/zellij/layouts/hub.kdl`)
+instead of plain zellij. Its tools come from the private Brewfile, plus:
+
+```sh
+gh extension install dlvhdr/gh-dash
+acli jira auth login --web
+```

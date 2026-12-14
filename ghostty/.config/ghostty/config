@@ -7,10 +7,11 @@ font-family = CommitMono Nerd Font
 macos-icon = custom
 maximize = true
 
-# Start zellij in the first window only (later windows get a plain shell).
-# Through an interactive login zsh so zellij's panes inherit the full PATH
-# (~/.local/bin for open-in-hx and friends).
-initial-command = /bin/zsh -lic zellij
+# Start zellij in the first window only (later windows get a plain shell), on
+# its built-in single-pane layout; config.local can open something else (work
+# machines open the hub). Through an interactive login zsh so zellij's panes
+# inherit the full PATH (~/.local/bin for open-in-hx and friends).
+initial-command = /bin/zsh -lic 'zellij --layout default'
 
 # ─── Keybinds ──────────────────────────────────────────────────────────────
 #

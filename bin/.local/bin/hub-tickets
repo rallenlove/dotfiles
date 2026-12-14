@@ -1,0 +1,67 @@
+#!/bin/sh
+# hub-tickets: the hub's ticket list. Jira work items from acli in fzf, in two
+# views, my sprint and the team backlog. "▸kp" marks a ticket that already has
+# a worktree in a registered repo, and names the session it lives in.
+#
+#   enter     start it, or go to its tab (hub-start)
+#   ctrl-s    sprint view          ctrl-b  backlog view
+#   ctrl-r    reload               ctrl-o  open in the browser
+#
+# `hub-tickets --list <sprint|backlog>` prints the rows. JQL and the repo
+# registry: ~/.config/hub/config.
+config=${XDG_CONFIG_HOME:-$HOME/.config}/hub/config
+[ -r "$config" ] || { echo "hub-tickets: no $config" >&2; exit 1; }
+. "$config"
+
+# "<name> <session>" for every worktree in the registry, lower-cased, under
+# each name wt would find it by: its branch, its folder, or <repo>-<folder>.
+worktrees() {
+    printf '%s\n' "$HUB_REPOS" | while read -r path session _; do
+        case $path in (''|\#*) continue ;; esac
+        git -C "$path" worktree list --porcelain 2>/dev/null | awk -v s="$session" -v r="$(basename "$path" | tr '[:upper:]' '[:lower:]')" '
+            /^worktree / {
+                f = tolower(substr($0, 10)); sub(/.*\//, "", f); print f, s
+                if (index(f, r "-") == 1) print substr(f, length(r) + 2), s
+            }
+            /^branch refs\/heads\// { print tolower(substr($0, 19)), s }'
+    done | sort -u
+}
+
+list() {
+    case $1 in
+        backlog*) jql=$HUB_BACKLOG_JQL ;;
+        *) jql=$HUB_SPRINT_JQL ;;
+    esac
+    json=$(acli jira workitem search --jql "$jql" --fields key,summary,status --limit 200 --json 2>&1) || {
+        printf '%s\n' "$json" | head -3
+        echo "(to log in: acli jira auth login --web)"
+        return
+    }
+    printf '%s\n' "$json" | jq -r --arg wts "$(worktrees)" '
+        def pad($n): . + (" " * ([$n - length, 0] | max));
+        ($wts | split("\n") | map(select(length > 0) | split(" "))
+            | reduce .[] as [$k, $s] ({}; .[$k] += [$s]) | map_values(unique | join(","))) as $m
+        | (if type == "array" then . else (.issues // []) end)[]
+        | ($m[.key | ascii_downcase] // "") as $where
+        | [ (.key | pad(9)),
+            ((.fields.status.name // "") | .[0:13] | pad(13)),
+            (if $where == "" then ("" | pad(7)) else "\u001b[32m" + ("▸" + $where | pad(7)) + "\u001b[0m" end),
+            (.fields.summary // "") ]
+        | join(" ")'
+}
+
+if [ "$1" = --list ]; then
+    list "$2"
+    exit
+fi
+
+exec fzf --ansi --reverse --tiebreak=index --prompt 'sprint> ' \
+    --header 'enter start · ctrl-s sprint · ctrl-b backlog · ctrl-o browser · ctrl-r reload' \
+    --preview 'case {1} in *-[0-9]*) acli jira workitem view {1} ;; esac' --preview-window 'down,60%,wrap' \
+    --bind 'start:reload(hub-tickets --list sprint)' \
+    --bind 'ctrl-s:change-prompt(sprint> )+reload(hub-tickets --list sprint)' \
+    --bind 'ctrl-b:change-prompt(backlog> )+reload(hub-tickets --list backlog)' \
+    --bind 'ctrl-r:reload(hub-tickets --list {fzf:prompt})' \
+    --bind 'enter:execute(hub-start {1} || sleep 3)+reload(hub-tickets --list {fzf:prompt})' \
+    --bind 'ctrl-o:execute-silent(acli jira workitem view {1} --web)' \
+    --bind 'esc:clear-query'

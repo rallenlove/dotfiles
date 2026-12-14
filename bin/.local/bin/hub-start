@@ -1,0 +1,81 @@
+#!/bin/sh
+# hub-start [-p prompt] <ticket-or-branch> [repo]
+#
+# Start or resume work on a ticket or branch from anywhere: find the repo it
+# belongs to in the hub registry, then hand over to `wt -s <session>`, which
+# opens (or goes to) its worktree tab in that repo's session.
+#
+# [repo] narrows the choice to registry entries matching a path, a folder
+# name, a session name, or a GitHub owner/name (gh-dash passes this). Without it, a repo that
+# already has a worktree for it wins; failing that, pick one with fzf.
+#
+# A new worktree for a ticket key (AE-1234) gets $HUB_PROMPT, with {key}
+# filled in, as Claude's first prompt; -p overrides it.
+#
+# Registry ($HUB_REPOS) and prompt: ~/.config/hub/config.
+usage() { echo "usage: hub-start [-p prompt] <ticket-or-branch> [repo]" >&2; exit 1; }
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}/hub/config
+[ -r "$config" ] || { echo "hub-start: no $config" >&2; exit 1; }
+. "$config"
+
+prompt= custom=
+while getopts p: opt; do
+    case $opt in
+        p) prompt=$OPTARG; custom=1 ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ -n "$1" ] || usage
+name=$1 want=$2
+
+# owner/name of a repo's origin, lower-cased.
+slug() {
+    git -C "$1" remote get-url origin 2>/dev/null |
+        sed -E 's#\.git$##; s#^.*[:/]([^/]+/[^/]+)$#\1#' | tr '[:upper:]' '[:lower:]'
+}
+
+# Registry entries as "path<TAB>session", narrowed by [repo].
+want_lc=$(printf %s "$want" | tr '[:upper:]' '[:lower:]')
+repos=$(printf '%s\n' "$HUB_REPOS" | while read -r path session _; do
+    case $path in (''|\#*) continue ;; esac
+    if [ -n "$want" ] && [ "$want" != "$path" ] && [ "$want" != "${path##*/}" ] &&
+        [ "$want" != "$session" ] && [ "$want_lc" != "$(slug "$path")" ]; then
+        continue
+    fi
+    printf '%s\t%s\n' "$path" "$session"
+done)
+[ -n "$repos" ] || { echo "hub-start: no registered repo matches ${want:-anything}" >&2; exit 1; }
+
+# Prefer repos that already have a worktree for it.
+have=$(printf '%s\n' "$repos" | while IFS='	' read -r path session; do
+    (cd "$path" 2>/dev/null && wt -n "$name" >/dev/null) && printf '%s\t%s\n' "$path" "$session"
+done)
+candidates=${have:-$repos}
+
+if [ "$(printf '%s\n' "$candidates" | wc -l)" -gt 1 ]; then
+    pick=$(printf '%s\n' "$candidates" | awk -F'\t' '{ printf "%-8s %s\n", $2, $1 }' |
+        fzf --prompt "$name in> " --height 40% --reverse) || exit 1
+    session=${pick%% *}
+    path=$(printf %s "${pick#"$session"}" | sed 's/^ *//')
+else
+    path=${candidates%%	*}
+    session=${candidates#*	}
+fi
+cd "$path" || exit 1
+
+if [ -z "$have" ]; then
+    # A branch that so far exists only on GitHub (say, someone's PR): fetch it
+    # so wt checks it out instead of starting a new branch from HEAD.
+    git fetch --quiet origin "+refs/heads/$name:refs/remotes/origin/$name" 2>/dev/null
+    if [ -z "$custom" ] && printf %s "$name" | grep -Eq '^[A-Za-z][A-Za-z0-9]*-[0-9]+$'; then
+        key=$(printf %s "$name" | tr '[:lower:]' '[:upper:]')
+        prompt=$(printf %s "${HUB_PROMPT:-}" | sed "s/{key}/$key/g")
+    fi
+fi
+
+if [ -n "$prompt" ]; then
+    exec wt -s "$session" -p "$prompt" "$name"
+fi
+exec wt -s "$session" "$name"
