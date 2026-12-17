@@ -29,11 +29,12 @@ brew "zoxide"
 brew "zsh"
 
 cask "font-commit-mono-nerd-font"
+cask "font-fira-mono-nerd-font"
 
 cask "colemak-dh"
 cask "discord"
-cask "firefox"
 cask "ghostty"
+cask "helium-browser"
 cask "obsidian"
 cask "readdle-spark"
 cask "transmission"
@@ -45,4 +46,5 @@ cask "zen"
 brew "mas"
 mas "Numbers", id: 409203825
 mas "Pages", id: 409201541
-mas "uBlock Origin Lite", id: 6745342698
+
+mas "Kagi for Safari", id: 1622835804
