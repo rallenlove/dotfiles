@@ -38,7 +38,6 @@ cask "helium-browser"
 cask "obsidian"
 cask "readdle-spark"
 cask "transmission"
-cask "ungoogled-chromium"
 cask "zed"
 cask "zen"
 
