@@ -1,17 +1,27 @@
 #!/bin/sh
 # hub-tickets: the hub's ticket list. Jira work items from acli in fzf, in two
 # views, my sprint and the team backlog. "▸kp" marks a ticket that already has
-# a worktree in a registered repo, and names the session it lives in.
+# a worktree in a registered repo, and names the session it lives in; "●" one
+# that carries $HUB_LABEL, which the sprint JQL can use to pull in tickets
+# from boards without sprints.
 #
 #   enter     start it, or go to its tab (hub-start)
 #   ctrl-s    sprint view          ctrl-b  backlog view
 #   ctrl-r    reload               ctrl-o  open in the browser
+#   ctrl-t    add or remove $HUB_LABEL
 #
-# `hub-tickets --list <sprint|backlog>` prints the rows. JQL and the repo
-# registry: ~/.config/hub/config.
+# ctrl-t flips the ● at once and sends the edit to Jira in the background
+# without reloading, so several can be marked in a row; Jira's search catches
+# up a few seconds later, and ctrl-r then shows (and sorts by) the real state.
+#
+# `hub-tickets --list <sprint|backlog>` prints the rows (and keeps a copy);
+# `hub-tickets --toggle <key> <view>` reprints that copy with the mark
+# flipped. JQL, label and the repo registry: ~/.config/hub/config.
 config=${XDG_CONFIG_HOME:-$HOME/.config}/hub/config
 [ -r "$config" ] || { echo "hub-tickets: no $config" >&2; exit 1; }
 . "$config"
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/hub-tickets
+mkdir -p "$cache"
 
 # "<name> <session>" for every worktree in the registry, lower-cased, under
 # each name wt would find it by: its branch, its folder, or <repo>-<folder>.
@@ -27,41 +37,86 @@ worktrees() {
     done | sort -u
 }
 
-list() {
+# The view named by $1 (fzf's prompt, "sprint> " or "backlog> ").
+view() {
     case $1 in
-        backlog*) jql=$HUB_BACKLOG_JQL ;;
+        backlog*) echo backlog ;;
+        *) echo sprint ;;
+    esac
+}
+
+list() {
+    case $(view "$1") in
+        backlog) jql=$HUB_BACKLOG_JQL ;;
         *) jql=$HUB_SPRINT_JQL ;;
     esac
-    json=$(acli jira workitem search --jql "$jql" --fields key,summary,status --limit 200 --json 2>&1) || {
+    json=$(acli jira workitem search --jql "$jql" --fields key,summary,status,labels,assignee --limit 200 --json 2>&1) || {
         printf '%s\n' "$json" | head -3
         echo "(to log in: acli jira auth login --web)"
         return
     }
-    printf '%s\n' "$json" | jq -r --arg wts "$(worktrees)" '
+    printf '%s\n' "$json" | jq -r --arg wts "$(worktrees)" --arg label "${HUB_LABEL:-}" '
         def pad($n): . + (" " * ([$n - length, 0] | max));
         ($wts | split("\n") | map(select(length > 0) | split(" "))
             | reduce .[] as [$k, $s] ({}; .[$k] += [$s]) | map_values(unique | join(","))) as $m
-        | (if type == "array" then . else (.issues // []) end)[]
+        # Order: assigned before unassigned, $HUB_LABEL first, then by status
+        # (Transition, In Progress, To Do, Blocked, On hold; other statuses
+        # after the known one in their category), Jira rank within each group.
+        | def srank: (.fields.status.name // "" | ascii_downcase) as $n
+            | {"transition": 0, "in progress": 1, "to do": 3, "blocked": 5, "on hold": 6}[$n]
+              // (if .fields.status.statusCategory.key == "indeterminate" then 2 else 4 end);
+          (if type == "array" then . else (.issues // []) end)
+        | sort_by([ (.fields.assignee == null),
+                    ($label == "" or ((.fields.labels // []) | index($label) | not)),
+                    srank ])
+        | .[]
         | ($m[.key | ascii_downcase] // "") as $where
         | [ (.key | pad(9)),
+            (if $label != "" and ((.fields.labels // []) | index($label)) then "\u001b[33m●\u001b[0m" else " " end),
             ((.fields.status.name // "") | .[0:13] | pad(13)),
             (if $where == "" then ("" | pad(7)) else "\u001b[32m" + ("▸" + $where | pad(7)) + "\u001b[0m" end),
-            (.fields.summary // "") ]
-        | join(" ")'
+            (if .fields.assignee == null then "\u001b[2m(unassigned) " + (.fields.summary // "") + "\u001b[0m"
+             else (.fields.summary // "") end) ]
+        | join(" ")' | tee "$cache/$(view "$1")"
 }
 
-if [ "$1" = --list ]; then
-    list "$2"
-    exit
-fi
+# Flip $HUB_LABEL on ticket $1 in the cached rows of view $2 and reprint
+# them; the Jira edit runs in the background (errors: $cache/toggle.log).
+toggle() {
+    rows="$cache/$(view "$2")"
+    [ -n "${HUB_LABEL:-}" ] || { echo "hub-tickets: HUB_LABEL is not set" >&2; cat "$rows"; return 1; }
+    mark=$(printf '\033[33m●\033[0m')
+    awk -v k="$1" -v m="$mark" '
+        $1 == k {
+            n = (length(k) < 9 ? 9 : length(k)) + 1
+            rest = substr($0, n + 1)
+            if (index(rest, m) == 1) { $0 = substr($0, 1, n) " " substr(rest, length(m) + 1); state = "off" }
+            else { $0 = substr($0, 1, n) m substr(rest, 2); state = "on" }
+            print state > "/dev/stderr"
+        }
+        { print }' "$rows" > "$rows.new" 2> "$rows.state" && mv "$rows.new" "$rows"
+    case $(cat "$rows.state") in
+        on) flag=--labels ;;
+        off) flag=--remove-labels ;;
+        *) cat "$rows"; return ;;
+    esac
+    nohup acli jira workitem edit --key "$1" $flag "$HUB_LABEL" --yes >/dev/null 2>>"$cache/toggle.log" &
+    cat "$rows"
+}
 
-exec fzf --ansi --reverse --tiebreak=index --prompt 'sprint> ' \
-    --header 'enter start · ctrl-s sprint · ctrl-b backlog · ctrl-o browser · ctrl-r reload' \
+case $1 in
+    --list) list "$2"; exit ;;
+    --toggle) toggle "$2" "$3"; exit ;;
+esac
+
+exec fzf --ansi --reverse --tiebreak=index --prompt 'sprint> ' --id-nth 1 --track \
+    --header 'enter start · ctrl-s sprint · ctrl-b backlog · ctrl-t mark · ctrl-o browser · ctrl-r reload' \
     --preview 'case {1} in *-[0-9]*) acli jira workitem view {1} ;; esac' --preview-window 'down,60%,wrap' \
     --bind 'start:reload(hub-tickets --list sprint)' \
     --bind 'ctrl-s:change-prompt(sprint> )+reload(hub-tickets --list sprint)' \
     --bind 'ctrl-b:change-prompt(backlog> )+reload(hub-tickets --list backlog)' \
     --bind 'ctrl-r:reload(hub-tickets --list {fzf:prompt})' \
     --bind 'enter:execute(hub-start {1} || sleep 3)+reload(hub-tickets --list {fzf:prompt})' \
+    --bind 'ctrl-t:reload(hub-tickets --toggle {1} {fzf:prompt})' \
     --bind 'ctrl-o:execute-silent(acli jira workitem view {1} --web)' \
     --bind 'esc:clear-query'
