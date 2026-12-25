@@ -21,6 +21,15 @@ if [[ -x /usr/sbin/nvram ]]; then
   fi
 fi
 
+# Laptops: never sleep on AC power, so zellij stays reachable remotely (display still sleeps).
+if [[ -x /usr/bin/pmset ]] && /usr/bin/pmset -g batt | /usr/bin/grep -q InternalBattery; then
+  if /usr/bin/pmset -g custom | /usr/bin/awk '/^AC Power:/{ac=1} ac && $1=="sleep"{print $2; exit}' | /usr/bin/grep -qx 0; then
+    : # Already set.
+  else
+    /usr/bin/sudo /usr/bin/pmset -c sleep 0
+  fi
+fi
+
 # Keyboard remaps: Caps Lock -> Escape.
 if [[ -x /usr/bin/hidutil ]]; then
   /usr/bin/hidutil property --set '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x700000029}]}'

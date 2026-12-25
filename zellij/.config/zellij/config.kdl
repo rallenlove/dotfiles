@@ -1,5 +1,9 @@
 // https://github.com/zellij-org/zellij/blob/main/zellij-utils/assets/config/default.kdl
 theme "catppuccin-mocha"
+// Always tell programs in panes (yazi, helix, ...) the terminal is dark. Ghostty
+// can report light to zellij even with macOS in dark mode, and yazi then
+// drops its Catppuccin flavor.
+explicit_theme_hue "dark"
 // Closing the terminal window detaches rather than killing the session.
 on_force_close "detach"
 default_layout "primary"
@@ -23,7 +27,7 @@ pane_frame_style "full"
 // Ctrl+g (Cmd+i in ghostty) unlocks; then single letters enter modes
 // (p pane, t tab, r resize, s scroll, o session, m move). Added below: f
 // floating panes, n next pane needing attention, w session switcher
-// (zj-switch), i session card, Tab last session, h hub.
+// (zj-switch), i session card, Tab last session, h hub, d detach.
 //
 // Live while locked: Alt+h/j/k/l and Alt+arrows (focus), Alt+=/-/[/]. The
 // preset's Alt+n (new pane), Alt+i/o (move tab), Alt+p (pane group) and Alt+f
@@ -41,7 +45,7 @@ keybinds preset="unlock-first" {
     }
     // Cmd+i f toggles the floating panes (the scratch shell); Cmd+i h goes to
     // the hub; Cmd+i w picks a session with fzf (zj-switch); the rest are
-    // session-mode shortcuts lifted to normal: Cmd+i n / i / Tab.
+    // session-mode shortcuts lifted to normal: Cmd+i n / i / Tab / d.
     normal {
         bind "h" {
             SwitchToMode "Locked"
@@ -61,6 +65,7 @@ keybinds preset="unlock-first" {
         }
         bind "i" { ToggleSessionCard; SwitchToMode "Locked"; }
         bind "Tab" { ToggleSession; SwitchToMode "Locked"; }
+        bind "d" { Detach; }
     }
 }
 

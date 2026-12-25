@@ -5,7 +5,10 @@ brew "delta"
 brew "difftastic"
 brew "duckdb"
 brew "fd"
+brew "ffmpeg-full"
 brew "fzf"
+brew "gifsicle"
+brew "gifski"
 brew "git"
 brew "helix"
 brew "imagemagick"
@@ -36,14 +39,17 @@ cask "discord"
 cask "ghostty"
 cask "helium-browser"
 cask "obsidian"
-cask "readdle-spark"
+cask "orion"
 cask "transmission"
+cask "vivaldi"
 cask "zed"
 cask "zen"
 
 # mas installs the App Store apps below; listed so cleanup keeps it.
 brew "mas"
+mas "Xcode", id: 497799835
 mas "Numbers", id: 409203825
 mas "Pages", id: 409201541
 
 mas "Kagi for Safari", id: 1622835804
+mas "uBlock Origin Lite", id: 6745342698

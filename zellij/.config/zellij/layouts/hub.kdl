@@ -14,7 +14,7 @@ layout {
     }
     tab name="hub" {
         pane split_direction="vertical" {
-            pane name="tickets" size="45%" {
+            pane name="tickets" size=80 {
                 command "hub-tickets"
             }
             pane name="claude" focus=true {
@@ -23,7 +23,7 @@ layout {
                 args "-c" ". \"${XDG_CONFIG_HOME:-$HOME/.config}/hub/config\" && cd \"$HUB_DIR\"; exec claude-pane"
             }
         }
-        pane name="prs" size="25%" {
+        pane name="prs" size=15 {
             command "gh"
             args "dash"
         }
