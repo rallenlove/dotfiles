@@ -19,6 +19,12 @@ support_kitty_keyboard_protocol true
 // pane) and title-only frames; restore the pre-0.45 per-pane frame titles.
 stacked_pane_list false
 pane_frame_style "full"
+ui {
+    pane_frames {
+        // Heavy lines on every tiled frame; floating panes keep the default.
+        border_style "heavy"
+    }
+}
 
 // ─── Keybinds ──────────────────────────────────────────────────────────────
 //

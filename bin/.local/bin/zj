@@ -1,0 +1,16 @@
+#!/bin/sh
+# zj [name]: attach to the zellij session named after the current directory
+# and its parent (~/khan/khanflow-pipelines -> khan:khanflow-pipelines, with
+# "home" for $HOME), or [name], creating it if needed. Inside zellij, switches
+# to it instead. ":" because zellij refuses "/" in session names.
+if [ -n "$1" ]; then
+    name=$1
+else
+    parent=$(dirname "$PWD")
+    if [ "$parent" = "$HOME" ]; then parent=home; else parent=$(basename "$parent"); fi
+    name="$parent:$(basename "$PWD")"
+fi
+if [ -n "$ZELLIJ" ]; then
+    exec zellij action switch-session "$name"
+fi
+exec zellij attach --create "$name"
