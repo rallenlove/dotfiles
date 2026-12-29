@@ -1,0 +1,104 @@
+# Colemak-DH (ANSI angle-mod variant) on a QWERTY keyboard, for rootshell's keybind config.
+# Paste into Settings -> Keyboard Shortcuts -> keybind config, then reload.
+# To disable, delete or comment out these lines.
+
+# --- unshifted ---
+keybind = e=text:f
+keybind = r=text:p
+keybind = t=text:b
+keybind = y=text:j
+keybind = u=text:l
+keybind = i=text:u
+keybind = o=text:y
+keybind = p=text:;
+keybind = s=text:r
+keybind = d=text:s
+keybind = f=text:t
+keybind = h=text:m
+keybind = j=text:n
+keybind = k=text:e
+keybind = l=text:i
+keybind = semicolon=text:o
+keybind = z=text:x
+keybind = x=text:c
+keybind = c=text:d
+keybind = b=text:z
+keybind = n=text:k
+keybind = m=text:h
+
+# --- shifted ---
+keybind = shift+e=text:F
+keybind = shift+r=text:P
+keybind = shift+t=text:B
+keybind = shift+y=text:J
+keybind = shift+u=text:L
+keybind = shift+i=text:U
+keybind = shift+o=text:Y
+keybind = shift+p=text::
+keybind = shift+s=text:R
+keybind = shift+d=text:S
+keybind = shift+f=text:T
+keybind = shift+h=text:M
+keybind = shift+j=text:N
+keybind = shift+k=text:E
+keybind = shift+l=text:I
+keybind = shift+semicolon=text:O
+keybind = shift+z=text:X
+keybind = shift+x=text:C
+keybind = shift+c=text:D
+keybind = shift+b=text:Z
+keybind = shift+n=text:K
+keybind = shift+m=text:H
+
+# --- ctrl (Ctrl+<Colemak letter>, so zellij/readline bindings follow the layout) ---
+keybind = ctrl+e=text:\x06
+keybind = ctrl+r=text:\x10
+keybind = ctrl+t=text:\x02
+keybind = ctrl+y=text:\x0a
+keybind = ctrl+u=text:\x0c
+keybind = ctrl+i=text:\x15
+keybind = ctrl+o=text:\x19
+keybind = ctrl+s=text:\x12
+keybind = ctrl+d=text:\x13
+keybind = ctrl+f=text:\x14
+keybind = ctrl+h=text:\x0d
+keybind = ctrl+j=text:\x0e
+keybind = ctrl+k=text:\x05
+keybind = ctrl+l=text:\x09
+keybind = ctrl+semicolon=text:\x0f
+keybind = ctrl+z=text:\x18
+keybind = ctrl+x=text:\x03
+keybind = ctrl+c=text:\x04
+keybind = ctrl+b=text:\x1a
+keybind = ctrl+n=text:\x0b
+keybind = ctrl+m=text:\x08
+
+# --- alt (Esc+<Colemak letter>: zellij Alt+h/j/k/l, helix Alt+o/i/n/p) ---
+keybind = alt+e=text:\x1bf
+keybind = alt+r=text:\x1bp
+keybind = alt+t=text:\x1bb
+keybind = alt+y=text:\x1bj
+keybind = alt+u=text:\x1bl
+keybind = alt+i=text:\x1bu
+keybind = alt+o=text:\x1by
+keybind = alt+s=text:\x1br
+keybind = alt+d=text:\x1bs
+keybind = alt+f=text:\x1bt
+keybind = alt+h=text:\x1bm
+keybind = alt+j=text:\x1bn
+keybind = alt+k=text:\x1be
+keybind = alt+l=text:\x1bi
+keybind = alt+semicolon=text:\x1bo
+keybind = alt+z=text:\x1bx
+keybind = alt+x=text:\x1bc
+keybind = alt+c=text:\x1bd
+keybind = alt+b=text:\x1bz
+keybind = alt+n=text:\x1bk
+keybind = alt+m=text:\x1bh
+
+# --- misc (mirrors ~/dotfiles/ghostty config) ---
+# Cmd+(Colemak i = physical l) sends Ctrl+g to toggle zellij's lock.
+keybind = super+l=text:\x07
+# Let Alt+arrows reach zellij for pane focus instead of word motions.
+keybind = alt+arrow_left=unbind
+keybind = alt+arrow_right=unbind
