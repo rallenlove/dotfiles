@@ -20,3 +20,15 @@ fi
 # fzf (Ctrl+R history, Ctrl+T files, Alt+C cd) and zoxide (z / zi)
 source <(fzf --zsh)
 eval "$(zoxide init zsh)"
+
+# A shell that starts in a floating zellij pane is the scratch shell (Cmd+i f):
+# name the pane so its frame doesn't read "sh". Backgrounded, so startup
+# doesn't wait on zellij.
+if [[ -n $ZELLIJ_PANE_ID ]]; then
+    {
+        zellij action list-panes -j 2>/dev/null |
+            jq -e --argjson id "$ZELLIJ_PANE_ID" \
+                'any(.[]; .id == $id and (.is_plugin | not) and .is_floating)' >/dev/null &&
+            zellij action rename-pane -p "terminal_$ZELLIJ_PANE_ID" scratch
+    } &!
+fi
