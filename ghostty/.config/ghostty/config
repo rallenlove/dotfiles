@@ -11,7 +11,7 @@ maximize = true
 # its built-in single-pane layout; config.local can open something else (work
 # machines open the hub). Through an interactive login zsh so zellij's panes
 # inherit the full PATH (~/.local/bin for open-in-hx and friends).
-initial-command = /bin/zsh -lic 'zellij --layout default'
+# initial-command = /bin/zsh -lic 'zellij --layout default'
 
 # ─── Keybinds ──────────────────────────────────────────────────────────────
 #
